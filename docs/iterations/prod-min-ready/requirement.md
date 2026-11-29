@@ -57,5 +57,5 @@ Level L2: the change runs in prod (`objednavky-prod`), which is a danger zone in
 
 Od L2: kdo schválil zadání a plán a kdy (odkaz na review pull requestu).
 
-- Zadání: pending, review in the draft pull request from `iter/prod-min-ready`
+- Zadání: sofia-kutuzova, 2026-11-29, https://github.com/devsecops-cz/training-sofia-kutuzova/pull/15
 - Plán: pending
