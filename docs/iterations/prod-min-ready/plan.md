@@ -21,8 +21,8 @@ Iterace: prod-min-ready | Zadání: requirement.md | Stav: návrh | Schválil: S
 
 | Soubor | Co se změní |
 |---|---|
-| `infrastructure/kubernetes/apps/objednavky/overlays/prod/deployment-patch.yaml` | **new**: strategic merge patch for Deployment `objednavky`, only `spec.minReadySeconds: 10` |
-| `infrastructure/kubernetes/apps/objednavky/overlays/prod/kustomization.yaml` | one new entry under `patches:` pointing to `deployment-patch.yaml` (target kind Deployment, name objednavky) |
+| `infrastructure/kubernetes/apps/objednavky/overlays/prod/min-ready.yaml` | **new**: strategic merge patch for Deployment `objednavky`, only `spec.minReadySeconds: 10` |
+| `infrastructure/kubernetes/apps/objednavky/overlays/prod/kustomization.yaml` | one new entry under `patches:` pointing to `min-ready.yaml` (target kind Deployment, name objednavky) |
 | `docs/iterations/prod-min-ready/execution.md` | evidence of each step (written during `/proved`) |
 
 Not touched: `base/`, `overlays/dev/`, replicas, image, any other Deployment field.
@@ -33,16 +33,20 @@ Environment: **prod only**. Both files are in `overlays/prod/` (danger zone).
 
 Každý krok je jedna změna a její ověření. Po každém kroku gate, teprve pak další.
 
-1. Create `overlays/prod/deployment-patch.yaml` with `apiVersion: apps/v1`, `kind: Deployment`, `metadata.name: objednavky`, `spec.minReadySeconds: 10` and a one-line Czech comment saying why → ověření: `git status -s` shows only this new file (the patch is not used yet, so the render does not change).
+1. Create `overlays/prod/min-ready.yaml` with `apiVersion: apps/v1`, `kind: Deployment`, `metadata.name: objednavky`, `spec.minReadySeconds: 10` and a one-line Czech comment saying why → ověření: `git status -s` shows only this new file (the patch is not used yet, so the render does not change).
 2. Add the patch to `patches:` in `overlays/prod/kustomization.yaml` → ověření: `kubectl kustomize infrastructure/kubernetes/apps/objednavky/overlays/prod | grep minReadySeconds` prints `minReadySeconds: 10`.
 3. Negative check for dev → ověření: `kubectl kustomize infrastructure/kubernetes/apps/objednavky/overlays/dev | grep -c minReadySeconds` prints `0`.
 4. Check nothing else changed in prod → ověření: render prod from `origin/main` (in a `git worktree`) and from the branch into `out/`, then `diff` the two files. The only difference must be the `minReadySeconds: 10` line.
-5. Commit (`feat(prod): minReadySeconds 10 for objednavky`) and push the branch to `origin`, PR into `main` → ověření: `gh pr checks <PR>` shows `ci-gate` pass.
-6. Owner merges the PR → ověření: `git fetch origin && git log --oneline origin/main -1` shows the squash commit of this PR.
-7. Owner pushes `main` to `cluster` (deploys dev **and** prod; only on the owner's explicit request) → ověření: `git ls-remote cluster refs/heads/main` equals `git rev-parse origin/main`.
-8. ArgoCD syncs `objednavky-prod` → ověření AC-2: `kubectl -n argocd get application objednavky-prod` shows `Synced` and `Healthy`, and its `.status.sync.revision` equals the squash commit.
-9. Live prod → ověření AC-1: `kubectl -n objednavky-prod get deploy objednavky -o jsonpath='{.spec.minReadySeconds}'` prints `10`.
-10. Live dev untouched → ověření AC-3: `kubectl -n objednavky-dev get deploy objednavky -o jsonpath='{.spec.minReadySeconds}'` prints nothing.
+5. Server dry-run of the prod Deployment (the API server validates it, nothing is stored; owner's yes needed, it talks to the cluster) → ověření, two commands:
+   - `kubectl kustomize infrastructure/kubernetes/apps/objednavky/overlays/prod | yq 'select(.kind == "Deployment")' > out/deploy-prod.yaml`
+   - `kubectl apply --dry-run=server -f out/deploy-prod.yaml` prints `deployment.apps/objednavky configured (server dry run)`, no error.
+   - Only the Deployment, not the whole overlay: the `migrace` Job is kept in the namespace after its run (`BeforeHookCreation`), and a Job's template is immutable, so a dry-run of the whole overlay could fail for a reason that has nothing to do with this change.
+6. Commit (`feat(prod): minReadySeconds 10 for objednavky`) and push the branch to `origin`, PR into `main` → ověření: `gh pr checks <PR>` shows `ci-gate` pass.
+7. Owner merges the PR → ověření: `git fetch origin && git log --oneline origin/main -1` shows the squash commit of this PR.
+8. Owner pushes `main` to `cluster` (deploys dev **and** prod; only on the owner's explicit request) → ověření: `git ls-remote cluster refs/heads/main` equals `git rev-parse origin/main`.
+9. ArgoCD syncs `objednavky-prod` → ověření AC-2: `kubectl -n argocd get application objednavky-prod` shows `Synced` and `Healthy`, and its `.status.sync.revision` equals the squash commit.
+10. Live prod → ověření AC-1: `kubectl -n objednavky-prod get deploy objednavky -o jsonpath='{.spec.minReadySeconds}'` prints `10`.
+11. Live dev untouched → ověření AC-3: `kubectl -n objednavky-dev get deploy objednavky -o jsonpath='{.spec.minReadySeconds}'` prints nothing.
 
 ## Dopad
 
@@ -67,12 +71,13 @@ Do not roll back with `kubectl edit`: `selfHeal` would put the Git state back.
 - skutečnost se liší od plánu (jiný stav, cizí změna)
 - změna by sáhla mimo soubory v tabulce nebo do nebezpečné zóny bez schválení
 - the prod render diff (step 4) shows anything other than the `minReadySeconds` line
-- before step 7: `cluster` `main` contains commits that are not on `origin/main` (the push would be rejected or deploy something unknown)
+- the server dry-run (step 5) returns an error
+- before step 8: `cluster` `main` contains commits that are not on `origin/main` (the push would be rejected or deploy something unknown)
 - the `migrace` Job fails during sync
 
 ## Otevřené otázky
 
-- [ ] ArgoCD has synced revision `23e77f9`, but `origin/main` is `943f2f8`. What is `23e77f9`, and is `cluster` `main` the same as `origin/main`? I could not check: `git ls-remote cluster` got "connection refused" on `localhost:23231`. Is the port-forward to soft-serve supposed to be running? 23e77f9 is your Module 8 PR #10. Nothing has been pushed to cluster since. The 3 newer commits (#12 security, #13 CLAUDE.md, #14 templates) change nothing in infrastructure/, so pushing them deploys nothing extra. "Connection refused" = the soft-serve port-forward isn't running; start it before step 7.
+- [ ] ArgoCD has synced revision `23e77f9`, but `origin/main` is `943f2f8`. What is `23e77f9`, and is `cluster` `main` the same as `origin/main`? I could not check: `git ls-remote cluster` got "connection refused" on `localhost:23231`. Is the port-forward to soft-serve supposed to be running? 23e77f9 is your Module 8 PR #10. Nothing has been pushed to cluster since. The 3 newer commits (#12 security, #13 CLAUDE.md, #14 templates) change nothing in infrastructure/, so pushing them deploys nothing extra. "Connection refused" = the soft-serve port-forward isn't running; start it before step 8.
 - [ ] Patch form: a separate file `deployment-patch.yaml` (proposed, same style as `prometheusrule-patch.yaml`) or an inline `patch:` in `kustomization.yaml`? Separate file min-ready.yaml (the task requires it)
 - [ ] Should the implementation go into the same branch and PR #15 (`iter/prod-min-ready`, today requirement only), or into a new branch and PR after #15 is merged? the same: the task says "in the branch iter/prod-min-ready"
-- [ ] Who pushes to `cluster`, and when? (Step 7 deploys dev and prod at once.) me (the owner), after the merge, with the port-forward running
+- [ ] Who pushes to `cluster`, and when? (Step 8 deploys dev and prod at once.) me (the owner), after the merge, with the port-forward running
