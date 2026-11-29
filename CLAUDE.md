@@ -139,3 +139,16 @@ kubectl -n objednavky-prod get deploy,pods
 - **Say which environment** a change affects (dev, prod, both). Flag anything that touches `overlays/prod/` or `base/` explicitly.
 - **Keep changes small and in scope.** Side findings go on a "parked" list, not into the current change.
 - **Explain, don't just do.** The owner is learning DevOps: say what each command and change does and why, give short commands one at a time, and leave decisions to them.
+
+
+## Iterations
+
+Changes from risk level L1 up are run as iterations in `docs/iterations/<name>/`,
+using the templates in `docs/iterations/_sablona/`. Decisions go to `docs/adr/`,
+incidents to `docs/postmortems/`.
+
+### Sources of truth (in order)
+1. docs/iterations/<name>/requirement.md: what and why
+2. docs/adr/: decisions in force
+3. code and manifests
+When they contradict each other, stop and say so.
