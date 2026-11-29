@@ -47,7 +47,7 @@ Level L2: the change runs in prod (`objednavky-prod`), which is a danger zone in
 
 ## Rollback
 
-Undo the commit on `main` (a new commit that removes the field), push to `origin` and `cluster`; ArgoCD syncs prod back. It is rolled back when the AC-1 command prints nothing and AC-2 shows `Synced` and `Healthy`.
+`git revert <merge commit>` on `main` (a new commit that undoes the change), via a pull request, then push to `origin` and `cluster`; ArgoCD syncs prod back. It is rolled back when the AC-1 command prints nothing and AC-2 shows `Synced` and `Healthy`.
 
 ## Otevřené otázky
 
