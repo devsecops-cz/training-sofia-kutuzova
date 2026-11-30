@@ -31,7 +31,9 @@ exit=1
 | 3 | hotovo | dev render bez `minReadySeconds` |
 | 4 | hotovo | diff prod renderu: jen řádek `minReadySeconds: 10` |
 | 5 | hotovo | 1. pokus zastaven (chyběl `yq`); po instalaci `yq` znovu, dry-run bez chyby |
-| 6–11 | čeká | |
+| 6 | hotovo, opakuje se | 1. pokus: commit `0a6a106`, PR #15; nový PR z `iter/prod-min-ready-2` čeká na CI |
+| 7 | čeká | #15 omylem sloučen před review, vrácen (#16); nový PR čeká na review v příští lekci |
+| 8–11 | čeká | |
 
 ### Krok 1
 
@@ -109,6 +111,52 @@ $ kubectl -n objednavky-prod get deploy objednavky -o jsonpath='{.spec.minReadyS
 
 Poslední příkaz ověřuje, že dry-run nic neuložil: živý prod stále bez `minReadySeconds`.
 
+### Krok 6 (1. pokus, PR #15)
+
+```
+$ gh pr view 15 --json number,state,headRefName,baseRefName,headRefOid,title
+{"baseRefName":"main","headRefName":"iter/prod-min-ready","headRefOid":"8feadecc463474d664bdfe48f76f71afb491b57a","number":15,"state":"OPEN","title":"docs: requirement for minReadySeconds in prod"}
+$ git commit -m "feat(prod): minReadySeconds 10 for objednavky"
+[iter/prod-min-ready 0a6a106] feat(prod): minReadySeconds 10 for objednavky
+ 3 files changed, 147 insertions(+)
+$ git push origin iter/prod-min-ready
+   8feadec..0a6a106  iter/prod-min-ready -> iter/prod-min-ready
+```
+
+`ci-gate`: podle vlastníka zelený; asistent výsledek sám nečetl (`gh pr checks 15` nespuštěn).
+
+### Krok 7 (1. pokus): sloučeno před review, vráceno
+
+```
+$ git log --oneline origin/main -3
+d71b8b7 docs: requirement for minReadySeconds in prod (#15)
+$ git show --stat --format='%h parents=%p%n%s' d71b8b7
+d71b8b7 parents=943f2f8
+ 5 files changed, 291 insertions(+)
+```
+
+Do `cluster` se nepushovalo, nic nenasazeno. Revert přes PR #16:
+
+```
+$ git diff --stat 943f2f8 HEAD; echo "[end]"      # na fix/revert-prod-min-ready
+[end]
+$ kubectl kustomize infrastructure/kubernetes/apps/objednavky/overlays/prod | grep -c minReadySeconds
+0
+$ git log --oneline origin/main -1               # po sloučení #16
+de77dd4 revert: minReadySeconds 10 for prod (#15), merged before review (#16)
+```
+
+Změna vrácena revertem revertu na `iter/prod-min-ready-2`:
+
+```
+$ git diff --stat d71b8b7 HEAD; echo "[end]"
+[end]
+$ kubectl kustomize infrastructure/kubernetes/apps/objednavky/overlays/prod | grep minReadySeconds
+  minReadySeconds: 10
+$ kubectl kustomize infrastructure/kubernetes/apps/objednavky/overlays/dev | grep -c minReadySeconds
+0
+```
+
 ## Brány
 
 | Gate | Výsledek | Důkaz |
@@ -130,6 +178,8 @@ Poslední příkaz ověřuje, že dry-run nic neuložil: živý prod stále bez 
 
 - `out/` není v `.gitignore` (`git check-ignore -v out/x` → exit 1), takže se zobrazuje jako nesledovaný adresář. Necommitovat.
 - Krok 5: `yq` chyběl (exit 127), plán to nepředpokládal. Vlastník `yq` nainstaloval (v4.54.3), krok zopakován beze změny příkazů.
+- Krok 7: PR #15 sloučen před review a s titulkem `docs: …` místo `feat(prod): …` (squash commit `d71b8b7`). Tlačítkem Revert vznikla větev `revert-15-iter/prod-min-ready` bez PR; smazána. Změna vrácena PR #16 (`de77dd4`) a znovu otevřena v novém PR z `iter/prod-min-ready-2` (stará `iter/prod-min-ready` je na `0a6a106` a nešla by pushnout bez force-push).
+- Krok 6: výsledek `ci-gate` u PR #15 asistent neověřil sám, jen podle vlastníka.
 
 ## Nálezy review
 
