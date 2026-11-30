@@ -22,3 +22,7 @@ patches:
     target:
       kind: PrometheusRule
       name: objednavky
+  - path: min-ready.yaml
+    target:
+      kind: Deployment
+      name: objednavky

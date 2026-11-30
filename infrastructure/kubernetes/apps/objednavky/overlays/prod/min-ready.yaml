@@ -1,0 +1,6 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: objednavky
+spec:
+  minReadySeconds: 10   # nový pod musí být Ready 10 s, než rollout pokračuje; pád hned po startu zastaví rollout
