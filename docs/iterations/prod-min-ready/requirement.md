@@ -1,6 +1,6 @@
 # Zadání: minReadySeconds 10 for objednávky in prod
 
-Iterace: prod-min-ready | Stav: návrh | Úroveň: L2 | Autor: sofia-kutuzova | Datum: 2026-11-29
+Iterace: prod-min-ready | Stav: hotovo | Úroveň: L2 | Autor: sofia-kutuzova | Datum: 2026-11-29
 
 Zadání píšeš ty, ne asistent. Když nedokážeš napsat akceptační kritérium, zadání ještě není hotové.
 
