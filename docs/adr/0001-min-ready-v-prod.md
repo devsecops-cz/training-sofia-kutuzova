@@ -1,6 +1,6 @@
 # ADR 0001: objednávky in prod use minReadySeconds 10
 
-- Stav:  přijato
+- Stav: přijato
 - Datum: 2026-12-04
 - Souvisí: iterace [prod-min-ready](../iterations/prod-min-ready/requirement.md), PR #17
 
