@@ -185,3 +185,10 @@ $ kubectl kustomize infrastructure/kubernetes/apps/objednavky/overlays/dev | gre
 
 | Nález | Závažnost | Co s ním |
 |---|---|---|
+| 1. `requirement.md:60-61`: approval of requirement and plan links to PR #15, which was merged without review | MEDIUM | Fix: change the approval record to point to the review on PR #17 once it happens |
+| 2. `.claude/commands/proved.md:12` requires branch `iter/prod-min-ready`, the work is on `iter/prod-min-ready-2` | MEDIUM | Accept as a deviation for this iteration (noted in Odchylky); fix the command in a separate PR, out of this iteration's scope |
+| 3. `plan.md:63`, `requirement.md:50`: rollback says push `main` to `origin` and `cluster`; `origin` `main` only takes PRs | LOW | Fix: rollback step 4 = push `main` to `cluster` only |
+| 4. `requirement.md:50` says `git revert <merge commit>`, `main` merges by squash | LOW | Fix: `git revert <squash commit>`, same as `plan.md:60` |
+| 5. `plan.md:3`, `requirement.md:3`: `Stav: návrh` while the plan has `Schválil:` | LOW | Fix: set the status after the review on PR #17 |
+| 6. `plan.md:16, 80`: starting state and open questions describe `origin/main` `943f2f8`; answered questions still `[ ]` | LOW | Keep the starting state as the record from 2026-11-29; tick the answered questions |
+| 7. `execution.md` step 6: "čeká na CI" without evidence; `ci-gate` on #17 already passed | LOW | Fix: add the output of `gh pr checks 17` to step 6 |
