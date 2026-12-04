@@ -1,6 +1,6 @@
 # ADR 0001: objednávky in prod use minReadySeconds 10
 
-- Stav: navrženo
+- Stav:  přijato
 - Datum: 2026-12-04
 - Souvisí: iterace [prod-min-ready](../iterations/prod-min-ready/requirement.md), PR #17
 
@@ -27,6 +27,6 @@ We set `minReadySeconds: 10` on the Deployment `objednavky` in prod only, as a p
 ## Důsledky
 
 - Better: a version that crashes within 10 s of becoming Ready stops the prod rollout while the old replicas keep serving.
-- Worse: prod rollouts are slower. Each of the 3 replicas waits 10 s; the author measured 32 s instead of a few seconds. Rollbacks in prod are slowed the same way.
+- Worse: prod rollouts are slower. Each of the 3 replicas waits 10 s. Rollbacks in prod are slowed the same way.
 - To watch: crashes that come later than 10 s after Ready are not caught. If one happens, decide in a new ADR whether to raise the value or change the probe.
 - Dev and prod now differ in rollout behaviour; a fast rollout in dev does not mean the same speed in prod.
