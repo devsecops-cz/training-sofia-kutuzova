@@ -170,9 +170,26 @@ $ kubectl kustomize infrastructure/kubernetes/apps/objednavky/overlays/dev | gre
 
 | Kritérium | Výsledek | Důkaz |
 |---|---|---|
-| AC-1 | čeká | krok 10 |
-| AC-2 | čeká | krok 9 |
-| AC-3 | čeká | krok 11 |
+| AC-1 | splněno | `minReadySeconds` v `objednavky-prod` = `10` |
+| AC-2 | splněno | `objednavky-prod` `Synced`, `Healthy` na revizi `64a14f2` |
+| AC-3 | splněno | `objednavky-dev` bez `minReadySeconds` (prázdný výstup) |
+
+Výstupy z 2026-12-04, po `git push cluster main` (`23e77f9..64a14f2`):
+
+```
+$ kubectl -n argocd get application objednavky-prod
+NAME              SYNC STATUS   HEALTH STATUS
+objednavky-prod   Synced        Healthy
+$ kubectl -n argocd get application objednavky-prod -o jsonpath='{.status.sync.revision}'
+64a14f2a7fa97a9aecfa2890f19d37c342066590
+$ kubectl -n objednavky-prod get deploy objednavky -o jsonpath='{.spec.minReadySeconds}'
+10
+$ kubectl -n objednavky-prod get deploy objednavky
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+objednavky   3/3     3            3           16d
+$ kubectl -n objednavky-dev get deploy objednavky -o jsonpath='{.spec.minReadySeconds}'
+(žádný výstup)
+```
 
 ## Odchylky od plánu
 
