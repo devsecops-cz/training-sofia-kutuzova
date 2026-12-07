@@ -33,7 +33,7 @@ monitoring  monitoring  1         2026-12-07 11:21:25.488897 +0100 CET  deployed
 | 7 | hotovo | route test: `pager` |
 | 8 | hotovo | runbook sekce `## ObjednavkyNasazeniVisi` |
 | 9 | hotovo | úkol v postmortemu odkazuje na iteraci |
-| 10 | čeká | commit, PR, `ci-gate` |
+| 10 | hotovo | commit `bc9ab97`, PR #24, `ci-gate` pass |
 | 11 | čeká | merge, `git push cluster main` (na pokyn vlastníka) |
 
 ### Krok 1
@@ -147,6 +147,17 @@ $ grep -n "alert-nasazeni" docs/postmortems/objednavky-dev-oom.md
 72:| Alert na pody v CrashLoopBackOff / OOMKilled v `objednavky-dev`: řeší iterace [alert-nasazeni](../iterations/alert-nasazeni/requirement.md) (alert `ObjednavkyNasazeniVisi`) | sofia-kutuzova | 2026-12-14 |
 ```
 
+### Krok 10
+
+```
+$ git log --oneline -1
+bc9ab97 feat(monitoring): alert ObjednavkyNasazeniVisi for stuck rollouts
+$ gh pr checks 24
+ci-gate	pass	3s	https://github.com/devsecops-cz/training-sofia-kutuzova/actions/runs/47801824607/job/146569799957
+monitoring	pass	18s	https://github.com/devsecops-cz/training-sofia-kutuzova/actions/runs/47801824607/job/146569548811
+security	pass	25s	https://github.com/devsecops-cz/training-sofia-kutuzova/actions/runs/47801824607/job/146569548339
+```
+
 ## Brány
 
 | Gate | Výsledek | Důkaz |
@@ -156,7 +167,7 @@ $ grep -n "alert-nasazeni" docs/postmortems/objednavky-dev-oom.md
 | `promtool check rules`, `amtool check-config` | prošla | krok 5 |
 | `promtool test rules` | prošla | krok 6 |
 | `amtool config routes test` | prošla | krok 7 |
-| PR, `ci-gate` | čeká | |
+| PR, `ci-gate` | prošla | krok 10 |
 | push do `cluster`, sync ArgoCD | čeká | |
 
 ## Akceptační kritéria

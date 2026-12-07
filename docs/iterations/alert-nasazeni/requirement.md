@@ -68,5 +68,5 @@ Monitoring byl po modulu 8 odinstalovaný; 2026-12-07 znovu nainstalován, takž
 
 Od L2: kdo schválil zadání a plán a kdy (odkaz na review pull requestu).
 
-- Zadání: sofia-kutuzova, 2026-12-07
-- Plán: sofia-kutuzova, 2026-12-07
+- Zadání: sofia-kutuzova, 2026-12-07, https://github.com/devsecops-cz/training-sofia-kutuzova/pull/24
+- Plán: sofia-kutuzova, 2026-12-07, https://github.com/devsecops-cz/training-sofia-kutuzova/pull/24
