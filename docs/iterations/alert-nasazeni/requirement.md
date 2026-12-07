@@ -1,6 +1,6 @@
 # Zadání: alert ObjednavkyNasazeniVisi na zaseklé nasazení objednávek
 
-Iterace: alert-nasazeni | Stav: schváleno | Úroveň: L2 | Autor: sofia-kutuzova | Datum: 2026-12-07
+Iterace: alert-nasazeni | Stav: hotovo | Úroveň: L2 | Autor: sofia-kutuzova | Datum: 2026-12-07
 
 Zadání píšeš ty, ne asistent. Když nedokážeš napsat akceptační kritérium, zadání ještě není hotové.
 
@@ -68,5 +68,5 @@ Monitoring byl po modulu 8 odinstalovaný; 2026-12-07 znovu nainstalován, takž
 
 Od L2: kdo schválil zadání a plán a kdy (odkaz na review pull requestu).
 
-- Zadání: sofia-kutuzova, 2026-12-07 11:31, v chatu s asistentem před změnou kódu (HEAD `9255a5b`, viz execution.md, Předpoklady); review a rozhodnutí o nálezech: komentář v https://github.com/devsecops-cz/training-sofia-kutuzova/pull/24
+- Zadání: sofia-kutuzova, 2026-12-07 11:31, v chatu s asistentem před změnou kódu (HEAD `9255a5b`, viz execution.md, Předpoklady); review a rozhodnutí o nálezech: https://github.com/devsecops-cz/training-sofia-kutuzova/pull/24#issuecomment-7482036833
 - Plán: sofia-kutuzova, 2026-12-07 11:31, totéž
