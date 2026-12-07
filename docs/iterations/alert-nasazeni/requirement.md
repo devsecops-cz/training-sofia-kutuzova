@@ -1,12 +1,12 @@
 # Zadání: alert ObjednavkyNasazeniVisi na zaseklé nasazení objednávek
 
-Iterace: alert-nasazeni | Stav: návrh | Úroveň: L2 | Autor: sofia-kutuzova | Datum: 2026-12-07
+Iterace: alert-nasazeni | Stav: schváleno | Úroveň: L2 | Autor: sofia-kutuzova | Datum: 2026-12-07
 
 Zadání píšeš ty, ne asistent. Když nedokážeš napsat akceptační kritérium, zadání ještě není hotové.
 
 ## Kontext
 
-Incident 2026-12-07 ([postmortem](../../postmortems/objednavky-dev-oom.md)): patch s limitem paměti 8Mi poslal nový pod objednávek v dev do OOMKilled a CrashLoopBackOff. Rollout se zasekl na prvním novém podu (staré pody běžely dál), ale žádný alert nepřišel: `ObjednavkyNedostupne` hlídá jen úplný výpadek a ten nenastal. Problém se našel jen díky ručnímu sledování podů. Úkol z postmortemu: alert na zaseklé nasazení.
+Incident 2026-12-07 ([postmortem](../../postmortems/objednavky-dev-oom.md)): patch s limitem paměti 8Mi poslal nový pod objednávek v dev do OOMKilled a CrashLoopBackOff. Rollout se zasekl na prvním novém podu (staré pody běžely dál), ale žádný alert nepřišel: `ObjednavkyNedostupne` hlídá jen úplný výpadek a ten nenastal. Problém se našel jen díky ručnímu sledování podů. Úkol z postmortemu byl „alert na pody v CrashLoopBackOff / OOMKilled“; tahle iterace řeší jeho část, která incident 2026-12-07 způsobila: zaseklé nasazení. Pády podů mimo nasazení (spec = updated) alert nezachytí; v postmortemu zůstávají jako samostatný otevřený úkol.
 
 ## Rozsah
 
@@ -68,5 +68,5 @@ Monitoring byl po modulu 8 odinstalovaný; 2026-12-07 znovu nainstalován, takž
 
 Od L2: kdo schválil zadání a plán a kdy (odkaz na review pull requestu).
 
-- Zadání: sofia-kutuzova, 2026-12-07, https://github.com/devsecops-cz/training-sofia-kutuzova/pull/24
-- Plán: sofia-kutuzova, 2026-12-07, https://github.com/devsecops-cz/training-sofia-kutuzova/pull/24
+- Zadání: sofia-kutuzova, 2026-12-07 11:31, v chatu s asistentem před změnou kódu (HEAD `9255a5b`, viz execution.md, Předpoklady); review a rozhodnutí o nálezech: komentář v https://github.com/devsecops-cz/training-sofia-kutuzova/pull/24
+- Plán: sofia-kutuzova, 2026-12-07 11:31, totéž

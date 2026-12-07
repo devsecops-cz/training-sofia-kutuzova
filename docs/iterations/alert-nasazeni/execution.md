@@ -34,6 +34,7 @@ monitoring  monitoring  1         2026-12-07 11:21:25.488897 +0100 CET  deployed
 | 8 | hotovo | runbook sekce `## ObjednavkyNasazeniVisi` |
 | 9 | hotovo | úkol v postmortemu odkazuje na iteraci |
 | 10 | hotovo | commit `bc9ab97`, PR #24, `ci-gate` pass |
+| 10a | hotovo | review `/zkontroluj alert-nasazeni` v nové session: 2 nálezy, viz Nálezy review |
 | 11 | čeká | merge, `git push cluster main` (na pokyn vlastníka) |
 
 ### Krok 1
@@ -186,8 +187,14 @@ security	pass	25s	https://github.com/devsecops-cz/training-sofia-kutuzova/action
 
 - Monitoring byl po modulu 8 odinstalovaný; vlastník ho 2026-12-07 11:21 znovu nainstaloval (příkaz z hlavičky `values.yaml`), aby šly výrazy vyzkoušet v Prometheus (výsledky v `plan.md`).
 - Krok 2: první pokus o úpravu `base/prometheusrule.yaml` asistent neuložil (nástroj soubor odmítl), patche se přitom připsaly. Před renderem doplněno, render proběhl až nad oběma změnami.
+- Krok 10a (review) v plánu chyběl: plán šel z `ci-gate` rovnou na merge. Doplněno před merge na dotaz vlastníka; review v nové session (`/zkontroluj` ji vyžaduje, autor nemá kontrolovat sám sebe).
+- Commity na větvi a první popis PR #24 nesly řádky s atribucí AI; podle pravidla vlastníka (2026-12-07) z popisu PR odstraněny, squash commit v `main` je mít nebude.
 
 ## Nálezy review
 
+Review: `/zkontroluj alert-nasazeni` v nové session, 2026-12-07. Rozhodnutí: vlastník.
+
 | Nález | Závažnost | Co s ním |
 |---|---|---|
+| 1. `objednavky-dev-oom.md:72`, `requirement.md:9`: úkol z postmortemu je „alert na pody v CrashLoopBackOff / OOMKilled“, iterace řeší zaseklé nasazení a postmortem tvrdil, že úkol „řeší“; OOMKilled po dokončeném rolloutu alert nezachytí | MEDIUM | Opraveno (varianta A): úkol v postmortemu rozdělen na „zaseklé nasazení“ (řeší tahle iterace) a „pády podů mimo nasazení“ (otevřený úkol); Kontext v `requirement.md` to říká |
+| 2. `requirement.md:3, 71-72`: schválení odkazuje na PR #24 bez review, PR vznikl až po commitu kódu; hlavička zadání `Stav: návrh` proti sekci Schválení | MEDIUM | Opraveno: `Stav: schváleno`; schválení zapsáno, jak proběhlo (v chatu 11:31 před změnou kódu, doloženo v Předpokladech); rozhodnutí o nálezech jako komentář vlastníka v PR #24 |
