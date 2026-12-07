@@ -13,3 +13,7 @@ patches:
     target:
       kind: PrometheusRule
       name: objednavky
+  - path: pamet.yaml
+    target:
+      kind: Deployment
+      name: objednavky

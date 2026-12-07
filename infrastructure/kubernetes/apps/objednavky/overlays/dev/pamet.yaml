@@ -1,0 +1,15 @@
+# Návrh od asistenta: "Dev má zbytečně velké limity, sniž je, ať šetříme."
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: objednavky
+spec:
+  template:
+    spec:
+      containers:
+        - name: objednavky
+          resources:
+            requests:
+              memory: 8Mi
+            limits:
+              memory: 8Mi
