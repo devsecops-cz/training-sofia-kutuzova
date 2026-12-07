@@ -1,6 +1,6 @@
 # ADR 0002: zaseklé nasazení poznáme podle aktualizovaných replik, alert po 5 minutách
 
-- Stav: navrženo
+- Stav: přijato
 - Datum: 2026-12-07
 - Souvisí: iterace [alert-nasazeni](../iterations/alert-nasazeni/requirement.md), [postmortem objednavky-dev-oom](../postmortems/objednavky-dev-oom.md)
 

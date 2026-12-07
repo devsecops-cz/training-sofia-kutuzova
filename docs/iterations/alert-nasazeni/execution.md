@@ -1,6 +1,6 @@
 # Provedení: alert ObjednavkyNasazeniVisi na zaseklé nasazení objednávek
 
-Iterace: alert-nasazeni | Plán: plan.md | Stav: rozpracováno
+Iterace: alert-nasazeni | Plán: plan.md | Stav: hotovo
 
 Důkaz je výstup příkazu, který si kdokoli pustí znovu: zkopírovaný z terminálu, nebo odkaz na run CI. Věta „prošlo to“ důkaz není, ani když ji napsal asistent.
 
@@ -35,7 +35,7 @@ monitoring  monitoring  1         2026-12-07 11:21:25.488897 +0100 CET  deployed
 | 9 | hotovo | úkol v postmortemu odkazuje na iteraci |
 | 10 | hotovo | commit `bc9ab97`, PR #24, `ci-gate` pass |
 | 10a | hotovo | review `/zkontroluj alert-nasazeni` v nové session: 2 nálezy, viz Nálezy review |
-| 11 | čeká | merge, `git push cluster main` (na pokyn vlastníka) |
+| 11 | hotovo | merge PR #24 (`bc49c2c`), `git push cluster main` 13:30:06 |
 
 ### Krok 1
 
@@ -159,6 +159,61 @@ monitoring	pass	18s	https://github.com/devsecops-cz/training-sofia-kutuzova/acti
 security	pass	25s	https://github.com/devsecops-cz/training-sofia-kutuzova/actions/runs/47801824607/job/146569548339
 ```
 
+### Krok 10a
+
+Review v nové session (`/zkontroluj alert-nasazeni`): 2 nálezy MEDIUM, opraveny (viz Nálezy review). Rozhodnutí vlastníka: https://github.com/devsecops-cz/training-sofia-kutuzova/pull/24#issuecomment-7482036833. Po opravách `ci-gate` na PR #24 znovu pass (run 47820272704).
+
+### Krok 11 (AC-5, AC-7), 2026-12-07
+
+```
+$ git log -1 --format='%h %s'
+bc49c2c feat(monitoring): alert ObjednavkyNasazeniVisi for stuck rollouts (#24)
+$ git push cluster main                     # 13:30:06
+   0638fee..bc49c2c  main -> main
+$ kubectl -n argocd get application objednavky-dev -o jsonpath='{.metadata.name} {.status.sync.status} {.status.health.status} {.status.sync.revision}'
+objednavky-dev Synced Healthy bc49c2c30fbff278812fad1302a2ddb25f658e80
+$ kubectl -n argocd get application objednavky-prod -o jsonpath='…'
+objednavky-prod Synced Healthy bc49c2c30fbff278812fad1302a2ddb25f658e80
+$ kubectl -n objednavky-dev get pods
+NAME                          READY   STATUS      RESTARTS   AGE
+objednavky-5c9d554499-9fcc8   1/1     Running     0          3h28m
+objednavky-5c9d554499-dqxmv   1/1     Running     0          3h28m
+objednavky-5c9d554499-kkhjn   1/1     Running     0          3h28m
+objednavky-migrace-pxx92      0/1     Completed   0          43s
+$ kubectl -n objednavky-prod get pods
+NAME                          READY   STATUS      RESTARTS   AGE
+objednavky-5c9d554499-85krj   1/1     Running     0          3h28m
+objednavky-5c9d554499-925xv   1/1     Running     0          3h28m
+objednavky-5c9d554499-n5zpp   1/1     Running     0          3h28m
+objednavky-migrace-f84bc      0/1     Completed   0          44s
+$ kubectl -n objednavky-prod get prometheusrule objednavky -o yaml | grep -c ObjednavkyNasazeniVisi
+2
+```
+
+Pody vznikly 3h28m před kontrolou, tedy před pushem: Deployment se nezměnil, nic se nerestartovalo. `migrace` je PreSync Job, běží při každém syncu.
+
+Prometheus pravidlo načetl (API `/api/v1/rules`, 30 s po prvním dotazu, kdy dev ještě nebyl vyhodnocen):
+
+```
+ObjednavkyNasazeniVisi inactive ok objednavky-dev
+ObjednavkyNasazeniVisi inactive ok objednavky-prod
+```
+
+CI po pushi do `main` a ruleset:
+
+```
+$ gh run list --workflow ci.yml --branch main --event push --limit 1
+completed  success  feat(monitoring): alert ObjednavkyNasazeniVisi for stuck rollouts (#24)  CI  main  push  47820626039  37s
+$ gh run view 47820626039 --json jobs -q '.jobs[] | "\(.name) \(.conclusion)"'
+monitoring success
+security success
+ci-gate success
+$ gh api repos/devsecops-cz/training-sofia-kutuzova/rules/branches/main | jq -r '.[] | select(.type=="required_status_checks") | .parameters.required_status_checks[].context'
+ci-gate
+```
+
+Pozor: `gh run list --branch main --event push --limit 1` bez `--workflow` ukáže workflow `Hello` (`hello.yml`), ne CI.
+
 ## Brány
 
 | Gate | Výsledek | Důkaz |
@@ -169,7 +224,7 @@ security	pass	25s	https://github.com/devsecops-cz/training-sofia-kutuzova/action
 | `promtool test rules` | prošla | krok 6 |
 | `amtool config routes test` | prošla | krok 7 |
 | PR, `ci-gate` | prošla | krok 10 |
-| push do `cluster`, sync ArgoCD | čeká | |
+| push do `cluster`, sync ArgoCD | prošla | krok 11 |
 
 ## Akceptační kritéria
 
@@ -179,9 +234,9 @@ security	pass	25s	https://github.com/devsecops-cz/training-sofia-kutuzova/action
 | AC-2 | splněno | krok 6 |
 | AC-3 | splněno | krok 7 |
 | AC-4 | splněno | krok 8 |
-| AC-5 | čeká | |
+| AC-5 | splněno | krok 11: CI run 47820626039 na `bc49c2c` (monitoring, security, ci-gate success); ruleset vyžaduje `ci-gate` |
 | AC-6 | splněno | krok 4 |
-| AC-7 | čeká | |
+| AC-7 | splněno | krok 11: obě Application `Synced`, `Healthy` na `bc49c2c`; pody objednávek RESTARTS 0, stáří 3h28m (vznikly před pushem) |
 
 ## Odchylky od plánu
 
