@@ -69,7 +69,7 @@ Nefungovalo:
 
 | Úkol | Vlastník | Termín |
 |---|---|---|
-| Alert na pody v CrashLoopBackOff / OOMKilled v `objednavky-dev` | sofia-kutuzova | 2026-12-14 |
+| Alert na pody v CrashLoopBackOff / OOMKilled v `objednavky-dev`: řeší iterace [alert-nasazeni](../iterations/alert-nasazeni/requirement.md) (alert `ObjednavkyNasazeniVisi`) | sofia-kutuzova | 2026-12-14 |
 | Před merge změny `resources` nasadit vyrenderovaný Deployment na zkoušku a ověřit, že pod je Ready bez restartů; zapsat do `CLAUDE.md` | sofia-kutuzova | 2026-12-14 |
 | Měřit chybovost objednávek v dev, aby byl dopad incidentu změřitelný | sofia-kutuzova | 2026-12-21 |
 | Při incidentu zapisovat čas zjištění a každého kroku (`date` před příkazem) | sofia-kutuzova | průběžně, od příštího incidentu |

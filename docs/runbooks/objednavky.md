@@ -170,3 +170,70 @@ Emergency without Git: same as ObjednavkyNedostupne (pause auto-sync first).
 ### Eskalace
 
 If p95 stays above 0.5 s for 15 minutes after mitigation: notify the team `objednavky` lead. If the slowness comes from outside the service (cluster CPU, database, the Git server or ArgoCD), bring in the owner of that component or the platform team.
+
+## ObjednavkyNasazeniVisi
+
+### Příznak
+
+A rollout of the `objednavky` Deployment has not finished for 5 minutes: the Deployment wants N replicas, but fewer than N run the new version (`kube_deployment_spec_replicas != kube_deployment_status_replicas_updated`). The old pods usually keep serving, so customers may not notice yet, but the new version never arrives and every further change stacks on a broken rollout. Severity: critical. Background: [ADR 0002](../adr/0002-detekce-zasekleho-nasazeni.md), incident [objednavky-dev-oom](../postmortems/objednavky-dev-oom.md).
+
+Note: at 5 minutes, `kubectl rollout status` and ArgoCD may still say **Progressing**. Kubernetes gives up only after `progressDeadlineSeconds` (600 s). For this alert, Progressing for 5+ minutes means stuck.
+
+### Diagnostika
+
+1. How far did the rollout get?
+
+   ```
+   kubectl -n objednavky-prod get deploy objednavky
+   ```
+
+   `UP-TO-DATE` lower than the desired count (e.g. `1` of `3`) → the new pods do not become ready.
+
+2. Which pods are new, and in what state?
+
+   ```
+   kubectl -n objednavky-prod get pods
+   ```
+
+   The new ReplicaSet has a different hash in the pod name. `CrashLoopBackOff` → the app crashes (step 3). `Pending` → no room on the nodes. `ImagePullBackOff` → wrong image tag in Git. `Running` but `0/1` → the readiness probe fails.
+
+3. Why? Read **Last State** and the Events of a new pod.
+
+   ```
+   kubectl -n objednavky-prod describe pod <new-pod-name>
+   ```
+
+   `Reason: OOMKilled`, `Exit Code: 137` → memory limit too low (incident 2026-12-07). `kubectl get events` alone does **not** show `OOMKilled`, only `BackOff` and `Readiness probe failed`, which looks like a probe problem. Always check `describe`.
+
+4. Which commit started it? ArgoCD UI → `objednavky-prod` → History, and in the training repo:
+
+   ```
+   git log --oneline -5
+   ```
+
+   The commit synced just before the alert is the suspect.
+
+### Náprava
+
+Mitigate first: revert the commit that started the rollout (see ObjednavkyNedostupne, Náprava step 1), through a pull request, then `git push cluster main`. The old pods keep serving meanwhile, so there is time to go through Git. Do not "fix forward" on top of a stuck rollout.
+
+`OOMKilled` → the revert brings the old limit back; raise or lower limits only in a new, measured change after the incident.
+
+### Ověření
+
+1. The rollout finished:
+
+   ```
+   kubectl -n objednavky-prod get deploy objednavky
+   ```
+
+   Expect `UP-TO-DATE` equal to the desired count (3) and `READY 3/3`.
+
+2. `kubectl -n objednavky-prod get pods`: no pods of the broken ReplicaSet left, RESTARTS 0 on the new ones.
+3. ArgoCD UI → `objednavky-prod`: **Synced** and **Healthy**.
+4. Prometheus → Alerts: `ObjednavkyNasazeniVisi` for this environment is inactive.
+5. The pager log shows a notification with `"status": "resolved"`.
+
+### Eskalace
+
+If the rollout is still stuck 15 minutes after the revert, or pods are `Pending` on all nodes: notify the team `objednavky` lead and the platform team. A rollout that is slow but healthy (more replicas, longer `minReadySeconds`) and fires this alert is a false alarm: note it, and propose a new `for:` value in a new ADR.

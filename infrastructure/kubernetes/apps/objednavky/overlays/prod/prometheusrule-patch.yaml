@@ -36,3 +36,12 @@
 - op: add
   path: /spec/groups/1/rules/2/labels/namespace
   value: objednavky-prod
+# ObjednavkyNasazeniVisi
+- op: replace
+  path: /spec/groups/1/rules/3/expr
+  value: |
+    kube_deployment_spec_replicas{namespace="objednavky-prod", deployment="objednavky"}
+      != kube_deployment_status_replicas_updated{namespace="objednavky-prod", deployment="objednavky"}
+- op: add
+  path: /spec/groups/1/rules/3/labels/namespace
+  value: objednavky-prod

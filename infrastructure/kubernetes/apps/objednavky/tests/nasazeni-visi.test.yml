@@ -1,0 +1,55 @@
+# Unit test alertu ObjednavkyNasazeniVisi nad vyrenderovanými pravidly dev (iterace alert-nasazeni).
+# Není v kustomization.yaml, do clusteru nejde. Spuštění (z kořene repa, po vytvoření out/rules-dev.yml podle CLAUDE.md):
+#   cp infrastructure/kubernetes/apps/objednavky/tests/nasazeni-visi.test.yml out/
+#   docker run --rm -v "$PWD/out":/c -w /c --entrypoint "" quay.io/prometheus/prometheus:v3.15.0 promtool test rules nasazeni-visi.test.yml
+rule_files:
+  - rules-dev.yml
+evaluation_interval: 1m
+tests:
+  # Incident 2026-12-07: chce 3 repliky, aktualizovaná jen 1 (nový pod v CrashLoopBackOff) po 10 minut, pak revert.
+  - name: zasekly rollout hori po 5 minutach
+    interval: 1m
+    input_series:
+      - series: 'kube_deployment_spec_replicas{container="kube-state-metrics", deployment="objednavky", endpoint="http", instance="10.244.2.15:8080", job="kube-state-metrics", namespace="objednavky-dev", pod="monitoring-kube-state-metrics-78fd56fc4b-r25kf", service="monitoring-kube-state-metrics"}'
+        values: '3x15'
+      - series: 'kube_deployment_status_replicas_updated{container="kube-state-metrics", deployment="objednavky", endpoint="http", instance="10.244.2.15:8080", job="kube-state-metrics", namespace="objednavky-dev", pod="monitoring-kube-state-metrics-78fd56fc4b-r25kf", service="monitoring-kube-state-metrics"}'
+        values: '3 1x10 3x4'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ObjednavkyNasazeniVisi
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: ObjednavkyNasazeniVisi
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: objednavky
+              namespace: objednavky-dev
+              deployment: objednavky
+              container: kube-state-metrics
+              endpoint: http
+              instance: 10.244.2.15:8080
+              job: kube-state-metrics
+              pod: monitoring-kube-state-metrics-78fd56fc4b-r25kf
+              service: monitoring-kube-state-metrics
+            exp_annotations:
+              summary: Nasazení objednávek v objednavky-dev se 5 minut nedokončilo
+              runbook_url: https://github.com/devsecops-cz/training-sofia-kutuzova/blob/main/docs/runbooks/objednavky.md#objednavkynasazenivisi
+      - eval_time: 14m
+        alertname: ObjednavkyNasazeniVisi
+        exp_alerts: []
+  # Běžný rollout: aktualizované repliky dorovnají do 2 minut, alert nesmí hořet.
+  - name: bezny rollout nehori
+    interval: 1m
+    input_series:
+      - series: 'kube_deployment_spec_replicas{deployment="objednavky", job="kube-state-metrics", namespace="objednavky-dev"}'
+        values: '3x15'
+      - series: 'kube_deployment_status_replicas_updated{deployment="objednavky", job="kube-state-metrics", namespace="objednavky-dev"}'
+        values: '3 1 2 3x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ObjednavkyNasazeniVisi
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ObjednavkyNasazeniVisi
+        exp_alerts: []
