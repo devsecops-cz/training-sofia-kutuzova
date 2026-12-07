@@ -50,3 +50,15 @@ spec:
           annotations:
             summary: Nejpomalejších 5 % requestů objednávek trvá přes 0,5 s
             runbook_url: https://github.com/devsecops-cz/training-sofia-kutuzova/blob/main/docs/runbooks/objednavky.md#objednavkypomale
+        # Zaseklý rollout: nové repliky nedoběhnou, staré běží dál (incident 2026-12-07), viz docs/adr/0002.
+        - alert: ObjednavkyNasazeniVisi
+          expr: |
+            kube_deployment_spec_replicas{deployment="objednavky"}
+              != kube_deployment_status_replicas_updated{deployment="objednavky"}
+          for: 5m
+          labels:
+            severity: critical
+            team: objednavky
+          annotations:
+            summary: Nasazení objednávek v {{ $labels.namespace }} se 5 minut nedokončilo
+            runbook_url: https://github.com/devsecops-cz/training-sofia-kutuzova/blob/main/docs/runbooks/objednavky.md#objednavkynasazenivisi
